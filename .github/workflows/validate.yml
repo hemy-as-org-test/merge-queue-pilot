@@ -1,0 +1,33 @@
+name: Queue pilot
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  merge_group:
+    types: [checks_requested]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: queue-pilot-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  validate:
+    name: pilot-capacity
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Show the event and candidate commit
+        run: echo "$GITHUB_EVENT_NAME $GITHUB_REF $GITHUB_SHA"
+      - name: Allow time to queue both PRs (demo only)
+        if: github.event_name == 'merge_group'
+        run: sleep 60
+      - name: Check combined capacity
+        run: node validate.mjs
